@@ -38,7 +38,7 @@ tr.avg td{background:#1a2230;color:#cdd7ea;position:sticky;top:33px;z-index:1}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
 .d{color:var(--mut);font-size:11px;margin-left:4px}.d.bad{color:var(--hi)}.d.good{color:var(--lo)}
 .tier{display:inline-block;min-width:26px;text-align:center;border-radius:4px;padding:0 6px;font-weight:700}
-.tier.상{background:#4a2420;color:var(--hi)}.tier.중{background:#463a17;color:var(--mid)}.tier.하{background:#1d3a2c;color:var(--lo)}
+.tier.상{background:#4a2420;color:var(--hi)}.tier.중{background:#463a17;color:var(--mid)}.tier.하{background:#1d3a2c;color:var(--lo)}.tier.미분류{background:#2a2d33;color:var(--mut)}
 .heat td.c{text-align:center;font-variant-numeric:tabular-nums}
 .legend{color:var(--mut);font-size:12px;margin:8px 0 0}
 .dist{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--panel2);min-width:220px}
@@ -67,7 +67,7 @@ footer{padding:0 28px 28px;color:var(--mut);font-size:12px}
 <div class="bar" id="bar">
   <label>부서<select id="fDept"></select></label>
   <label>검색 (직원 번호·조직)<input type="text" id="fQ" placeholder="예: A-012"></label>
-  <label>위험 구간<select id="fTier"><option>전체</option><option>상</option><option>중</option><option>하</option></select></label>
+  <label>위험 구간<select id="fTier"><option>전체</option><option>상</option><option>중</option><option>하</option><option>미분류</option></select></label>
   <label id="lblStatus">확인 상태<select id="fStatus"></select></label>
   <button id="btnReset">필터 초기화</button>
   <span class="sp"></span>
@@ -135,7 +135,7 @@ function renderCards(a){
  const c=t=>a.filter(e=>e.tier===t).length;
  const card=(k,v,s,cls)=>`<div class="card"><div class="k">${k}</div><div class="v ${cls||''}">${v}</div><div class="s">${s||''}</div></div>`;
  $('cards').innerHTML=card('분석 기준일',D.baseDate,'기준월 '+D.month)+card('총 인원',a.length,'전체 '+D.emp.length+'명 중')
-  +card('위험 구간 상',c('상'),'확인 우선순위 상위 20% 기준','hi')+card('위험 구간 중',c('중'),'다음 30% 기준','mid')+card('위험 구간 하',c('하'),'나머지 50% 기준','lo');
+  +card('위험 구간 상',c('상'),'확인 우선순위 상위 20% 기준','hi')+card('위험 구간 중',c('중'),'다음 30% 기준','mid')+card('위험 구간 하',c('하'),'나머지 50% 기준','lo')+card('미분류(빈 등급)',c('미분류'),'위험 구간이 비어 있는 직원')+card('고위험 비율(%)',a.length?(100*c('상')/a.length).toFixed(1):'정의되지 않음','상 ÷ 전체 × 100');
  $('p1s').textContent=(a.length===D.emp.length)?'전체 직원':'현재 필터 적용 중';
 }
 
@@ -149,7 +149,7 @@ function renderEmp(a){
  h+='</tr></thead><tbody>';
  const avgR=AV.rating;
  h+=`<tr class="avg"><td>회사 전체 평균</td><td></td><td></td><td class="num">${AV.score.toFixed(1)}</td><td class="num">${AV.ot.toFixed(1)}</td><td>${avgR.toFixed(1)} (S5·A4·B3·C2·D1)</td><td class="num">${AV.raise.toFixed(2)}</td>${SHARE?'':'<td></td><td></td><td></td>'}</tr>`;
- const tv={'상':0,'중':1,'하':2};
+ const tv={'상':0,'중':1,'하':2,'미분류':3};
  const key={id:e=>e.id,org:e=>e.org,tier:e=>tv[e.tier],score:e=>e.score,ot:e=>e.ot,rating:e=>RN[e.rating]||0,raise:e=>e.raise};
  const kf=key[sortS.k];
  const rows=a.slice().sort((x,y)=>{const p=kf(x),q=kf(y);return (p>q?1:p<q?-1:0)*sortS.dir});
@@ -195,7 +195,7 @@ function renderOrg(a){
  $('heatNote').textContent='색은 현재 화면의 조직 사이에서 위험 방향으로 비교한 상대 값입니다(인상률·급여밴드는 낮을수록 진함).'+(SHARE?' 5명 미만 조직은 비공개(—)입니다.':'');
  $('dist').innerHTML=orgs.map(o=>{const n=by[o].length;const c=t=>by[o].filter(e=>e.tier===t).length;
   const seg=(t,col)=>`<span style="width:${100*c(t)/n}%;background:${col}" title="${t} ${c(t)}명"></span>`;
-  return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(o)}</span><span style="color:var(--mut)">상 ${c('상')} · 중 ${c('중')} · 하 ${c('하')}</span></div><div class="dist">${seg('상','var(--hi)')}${seg('중','var(--mid)')}${seg('하','var(--lo)')}</div></div>`}).join('');
+  return `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(o)}</span><span style="color:var(--mut)">상 ${c('상')} · 중 ${c('중')} · 하 ${c('하')} · 미분류 ${c('미분류')}</span></div><div class="dist">${seg('상','var(--hi)')}${seg('중','var(--mid)')}${seg('하','var(--lo)')}${seg('미분류','var(--mut)')}</div></div>`}).join('');
 }
 
 const hidden=new Set();
@@ -224,7 +224,7 @@ function renderTrend(){
 
 function renderDetail(){
  let h='<h3 style="margin:0 0 6px;font-size:13px">적용된 가설과 검증 기준 (결과 엑셀 `기준` 시트)</h3><table><tbody>'+D.basis.map(r=>`<tr><td style="white-space:normal;color:var(--mut);width:140px">${esc(r[0])}</td><td style="white-space:normal">${esc(r[1])}</td></tr>`).join('')+'</tbody></table>';
- h+='<h3 style="margin:16px 0 6px;font-size:13px">상 구간 근거 vs 전체 평균</h3><table><thead><tr><th>요인</th><th>상 구간 평균</th><th>전체 평균</th></tr></thead><tbody>'+D.evidence.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td></tr>`).join('')+'</tbody></table>';
+ h+='<h3 style="margin:16px 0 6px;font-size:13px">상 구간 근거 vs 전체 평균</h3><table><thead><tr><th>요인</th><th>상 구간 평균</th><th>전체 평균</th></tr></thead><tbody>'+D.evidence.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${r[1]===null?'해당 없음':r[1]}</td><td class="num">${r[2]}</td></tr>`).join('')+'</tbody></table>';
  h+='<h3 style="margin:16px 0 6px;font-size:13px">검증 자료와 한계</h3><ul style="margin:0;padding-left:18px;color:var(--mut)"><li>검증 결과(실제 퇴사와의 대조)는 입력에 포함되지 않아 이 화면에서 표시할 수 없습니다. 사유: 결과 엑셀에 사후 대조 정보가 없고, 이 스킬은 분석을 다시 하지 않습니다.</li><li>점수는 규칙 기반 가정(가중치)으로 만든 확인 우선순위이며 학습·검증된 예측 모델이 아닙니다.</li><li>면담·지원의 우선순위 용도로만 쓰고, 징계·평가·해고 판단의 근거로 쓰지 않습니다.</li></ul>';
  $('detail').innerHTML=h;
 }

@@ -54,6 +54,7 @@ def load_result(path):
     )
     e = pd.DataFrame({k: emp[v] for k, v in cols.items()}).dropna(subset=["id"])
     e["id"] = e["id"].astype(str)
+    e["tier"] = e["tier"].where(e["tier"].isin(["상", "중", "하"]), "미분류")  # 빈 등급은 지우지 않고 미분류로 둔다
     return e, basis_rows, base_date
 
 
@@ -102,12 +103,13 @@ def build_payload(e, basis_rows, base_date, trend, trend_reason, mode):
     )
     avg["raise"] = avg.pop("raise_")
     top = e[e["tier"] == "상"]
-    pct = lambda s: round(float(s.mean() * 100), 1)
+    pct = lambda s: None if len(s) == 0 else round(float(s.mean() * 100), 1)
+    num = lambda s, d: None if len(s) == 0 else round(float(s.mean()), d)  # 상 구간이 없으면 평균 대신 없음 처리
     ev = [
-        ["야근 월평균(h)", round(float(top["ot"].mean()), 2), round(float(e["ot"].mean()), 2)],
+        ["야근 월평균(h)", num(top["ot"], 2), round(float(e["ot"].mean()), 2)],
         ["평가 C·D 비율(%)", pct(top["cd"]), pct(e["cd"])],
-        ["정기인상률 평균(%)", round(float(top["raise_"].mean()), 2), round(float(e["raise_"].mean()), 2)],
-        ["급여밴드 내 위치 평균", round(float(top["band"].mean()), 2), round(float(e["band"].mean()), 2)],
+        ["정기인상률 평균(%)", num(top["raise_"], 2), round(float(e["raise_"].mean()), 2)],
+        ["급여밴드 내 위치 평균", num(top["band"], 2), round(float(e["band"].mean()), 2)],
         ["승진 보류 1회 이상 비율(%)", pct(top["hold"] >= 1), pct(e["hold"] >= 1)],
     ]
     ids = e["id"].tolist()
