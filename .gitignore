@@ -1,0 +1,9 @@
+# 인사 데이터와 결과물은 올리지 않는다
+*.xlsx
+*.zip
+*.skill
+dashboard.html
+dashboard_share.html
+# 실습 자료
+Week2.*
+*_files/
